@@ -108,7 +108,7 @@ export function StudentSignInModal({ isOpen, onClose, onAuthSuccess }) {
                 {mode === 'signup' ? 'Create Student Account' : 'Fresher / Student Sign In'}
               </h2>
               <p className="text-xs text-slate-500">
-                Save favorite campus locations · Parents browse free as guests
+                Sign in with your account to save favorite locations
               </p>
             </div>
           </div>
@@ -219,7 +219,7 @@ export function StudentSignInModal({ isOpen, onClose, onAuthSuccess }) {
               disabled={isSubmitting}
               className="flex-1 rounded-xl border border-slate-200 py-2.5 text-xs font-bold text-slate-600 hover:bg-slate-50 disabled:opacity-50 cursor-pointer"
             >
-              Continue as Guest
+              Cancel
             </button>
             <button
               type="submit"

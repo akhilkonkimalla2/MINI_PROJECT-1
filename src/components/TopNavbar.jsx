@@ -24,11 +24,9 @@ export default function TopNavbar({
   onSearchChange,
   onOpenSos,
   resultCount,
-  studentUser,
+  authUser,
   managerUser,
-  onOpenStudentSignIn,
-  onStudentSignOut,
-  onOpenManagerLogin,
+  onSignOut,
 }) {
   return (
     <header className="sticky top-0 z-40 bg-navy-900 text-white shadow-lg shadow-navy-950/15">
@@ -58,37 +56,29 @@ export default function TopNavbar({
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            {activeRole === 'manager' ? (
-              <button
-                type="button"
-                onClick={onOpenManagerLogin}
-                className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-white ring-1 ring-white/15 hover:bg-white/20 cursor-pointer"
-              >
-                <ShieldCheck className="h-3.5 w-3.5 text-meadow-400" />
-                <span className="hidden xs:inline">
-                  {managerUser ? 'Admin' : 'Login'}
+            {authUser && (
+              <div className="flex items-center gap-1.5 rounded-full bg-white/10 pl-2.5 pr-1 py-1 ring-1 ring-white/15">
+                {managerUser ? (
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-meadow-400" />
+                ) : (
+                  <User className="h-3.5 w-3.5 shrink-0 text-meadow-400" />
+                )}
+                <span
+                  title={authUser}
+                  className="hidden max-w-[110px] truncate text-[11px] font-semibold text-meadow-100 sm:inline"
+                >
+                  {authUser}
                 </span>
-              </button>
-            ) : studentUser ? (
-              <button
-                type="button"
-                onClick={onStudentSignOut}
-                title={`Signed in as ${studentUser} — click to sign out`}
-                className="inline-flex items-center gap-1 rounded-full bg-meadow-600/30 px-2.5 py-1.5 text-[11px] font-semibold text-meadow-100 ring-1 ring-meadow-400/40 hover:bg-meadow-600/50 cursor-pointer"
-              >
-                <User className="h-3.5 w-3.5" />
-                <span className="max-w-[72px] truncate">{studentUser}</span>
-                <LogOut className="h-3 w-3 opacity-80" />
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={onOpenStudentSignIn}
-                className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold text-navy-100 ring-1 ring-white/15 hover:bg-white/20 cursor-pointer"
-              >
-                <User className="h-3.5 w-3.5 text-meadow-400" />
-                <span>Sign In</span>
-              </button>
+                <button
+                  type="button"
+                  onClick={onSignOut}
+                  aria-label="Sign Out"
+                  className="inline-flex items-center gap-1 rounded-full bg-navy-950/70 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-rose-600 cursor-pointer"
+                >
+                  <LogOut className="h-3 w-3" />
+                  <span>Sign Out</span>
+                </button>
+              </div>
             )}
 
             <button

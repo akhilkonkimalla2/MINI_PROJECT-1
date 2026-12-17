@@ -11,6 +11,7 @@ import SosModal from './components/SosModal';
 import ParentQuickPanel from './components/ParentQuickPanel';
 import ManagerPanel from './components/ManagerPanel';
 import TaskGuide from './components/TaskGuide';
+import AuthGate, { AuthLoadingScreen } from './components/AuthGate';
 import { ManagerLoginModal, StudentSignInModal } from './components/AuthModals';
 import { CAMPUS_LOCATIONS, CATEGORIES, MAIN_GATE_ORIGIN } from './data/campusData';
 import {
@@ -67,6 +68,8 @@ export default function App() {
   const [liveAlert, setLiveAlert] = useState(() =>
     readStorage(STORAGE_KEYS.liveAlert, '')
   );
+  const [authUser, setAuthUser] = useState(null);
+  const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [studentUser, setStudentUser] = useState(null);
   const [favorites, setFavorites] = useState(() =>
     readStorage(STORAGE_KEYS.favorites, [])
@@ -117,12 +120,15 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       if (!user) {
+        setAuthUser(null);
         setStudentUser(null);
         setManagerUser(null);
         setAuthRole(null);
+        setIsAuthLoading(false);
         return;
       }
       const identity = user.email || user.uid;
+      setAuthUser(identity);
       if (authRoleRef.current === 'manager') {
         setManagerUser(identity);
         setStudentUser(null);
@@ -130,12 +136,15 @@ export default function App() {
         setStudentUser(identity);
         setManagerUser(null);
       }
+      setIsAuthLoading(false);
     });
     return () => unsubscribe();
   }, []);
 
-  // Real-time Cloud Firestore listeners for locations & live_alerts
+  // Real-time Cloud Firestore listeners for locations & live_alerts (only when signed in)
   useEffect(() => {
+    if (!authUser) return undefined;
+
     const unsubLocations = subscribeToLocations(
       (items, isEmpty) => {
         if (isEmpty) {
@@ -163,7 +172,7 @@ export default function App() {
       unsubLocations();
       unsubAlerts();
     };
-  }, []);
+  }, [authUser]);
 
   useEffect(() => {
     try {
@@ -185,9 +194,27 @@ export default function App() {
     }
   };
 
+  const handleAuthGateSuccess = (user, role) => {
+    const identity = user?.email || user?.uid;
+    authRoleRef.current = role;
+    setAuthRole(role);
+    setAuthUser(identity);
+    if (role === 'manager') {
+      setManagerUser(identity);
+      setStudentUser(null);
+      setActiveRole('manager');
+    } else {
+      setStudentUser(identity);
+      setManagerUser(null);
+      setActiveRole('fresher');
+    }
+  };
+
   const handleStudentAuthSuccess = (user) => {
     const identity = user?.email || user?.uid;
+    authRoleRef.current = 'student';
     setAuthRole('student');
+    setAuthUser(identity);
     setStudentUser(identity);
     setManagerUser(null);
     if (pendingFavoriteId) {
@@ -200,7 +227,9 @@ export default function App() {
 
   const handleManagerAuthSuccess = (user) => {
     const identity = user?.email || user?.uid;
+    authRoleRef.current = 'manager';
     setAuthRole('manager');
+    setAuthUser(identity);
     setManagerUser(identity);
     setStudentUser(null);
   };
@@ -211,10 +240,13 @@ export default function App() {
     } catch {
       // Clear local state even if offline
     }
+    authRoleRef.current = null;
+    setAuthUser(null);
     setAuthRole(null);
     setStudentUser(null);
     setManagerUser(null);
     setOnlyFavorites(false);
+    setActiveRole('fresher');
   };
 
   const handleToggleFavorite = (locationId) => {
@@ -365,6 +397,22 @@ export default function App() {
 
   const banner = ROLE_BANNER[activeRole];
 
+  if (isAuthLoading) {
+    return <AuthLoadingScreen />;
+  }
+
+  if (!authUser) {
+    return (
+      <>
+        <AuthGate
+          onAuthSuccess={handleAuthGateSuccess}
+          onOpenSos={() => setIsSosOpen(true)}
+        />
+        <SosModal isOpen={isSosOpen} onClose={() => setIsSosOpen(false)} />
+      </>
+    );
+  }
+
   return (
     <div className="min-h-dvh bg-[#F4F8F5] text-navy-900 flex flex-col">
       <TopNavbar
@@ -374,11 +422,9 @@ export default function App() {
         onSearchChange={setSearchQuery}
         onOpenSos={() => setIsSosOpen(true)}
         resultCount={filteredLocations.length}
-        studentUser={studentUser}
+        authUser={authUser}
         managerUser={managerUser}
-        onOpenStudentSignIn={() => setIsStudentSignInOpen(true)}
-        onStudentSignOut={handleFirebaseSignOut}
-        onOpenManagerLogin={() => setIsManagerLoginOpen(true)}
+        onSignOut={handleFirebaseSignOut}
       />
 
       <main className="mx-auto w-full max-w-4xl flex-1 px-3.5 py-4 space-y-4">
@@ -393,7 +439,7 @@ export default function App() {
           </div>
           <div className="flex items-center gap-1.5 rounded-xl bg-white/10 px-3 py-1.5 text-xs font-semibold text-meadow-100">
             <span className="h-2 w-2 rounded-full bg-meadow-400" />
-            <span>{studentUser ? `Saved: ${favorites.length}` : 'Guest Mode'}</span>
+            <span>{`Saved: ${favorites.length}`}</span>
           </div>
         </section>
 
